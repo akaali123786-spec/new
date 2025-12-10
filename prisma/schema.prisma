@@ -1,0 +1,1573 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Enums - values must match database enum values exactly
+enum Category {
+  None
+  OBC
+  OBC_II  @map("OBC-II")
+  OC
+  SC_MALA @map("SC-MALA")
+  ST
+  BC
+  BC_IB   @map("BC (IB)")
+
+  @@map("category")
+}
+
+enum ParentStatus {
+  Both
+  Father
+  Mother
+
+  @@map("parent_status")
+}
+
+enum BloodGroup {
+  A_PLUS   @map("A+")
+  A_MINUS  @map("A-")
+  B_PLUS   @map("B+")
+  B_MINUS  @map("B-")
+  AB_PLUS  @map("AB+")
+  AB_MINUS @map("AB-")
+  O_PLUS   @map("O+")
+  O_MINUS  @map("O-")
+
+  @@map("blood_group")
+}
+
+enum Title {
+  Dr   @map("Dr.")
+  Mr   @map("Mr.")
+  Mrs  @map("Mrs.")
+  Ms   @map("Ms.")
+  Prof @map("Prof.")
+
+  @@map("title")
+}
+
+enum Qualification {
+  Undergraduate
+  Graduate
+  Postgraduate
+  Diploma
+  Professional
+  Doctorate
+  Other
+
+  @@map("qualification")
+}
+
+enum Occupation {
+  Business
+  Homemaker
+  Service
+  Teaching
+  Retired
+  Self_employed @map("Self-employed")
+  Other
+
+  @@map("occupation")
+}
+
+enum FeeCategory {
+  Tuition_Fee     @map("Tuition Fee")
+  Lab_Fees        @map("Lab Fees")
+  Library_Fees    @map("Library Fees")
+  Transport_Fees  @map("Transport Fees")
+  Sports_Fees     @map("Sports Fees")
+  Exam_Fees       @map("Exam Fees")
+  Admission_Fee   @map("Admission Fee")
+  Development_Fee @map("Development Fee")
+  Hostel_Fees     @map("Hostel Fees")
+  Mess_Fees       @map("Mess Fees")
+  Uniform_Fees    @map("Uniform Fees")
+  Book_Fees       @map("Book Fees")
+  Activity_Fees   @map("Activity Fees")
+  Maintenance_Fee @map("Maintenance Fee")
+  Other
+
+  @@map("fee_category")
+}
+
+enum FeeStatus {
+  PENDING
+  PAID
+
+  @@map("fee_status")
+}
+
+enum LogType {
+  FEES
+  ACADEMIC
+  TRANSPORT
+  OTHER
+
+  @@map("log_type")
+}
+
+// Models
+model Family {
+  id        String   @id @default(cuid())
+  name      String? // Optional family name (e.g., "Sharma Family")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  // Primary contact (usually one parent) for communications
+  primaryContactName  String? @map("primary_contact_name")
+  primaryContactPhone String? @map("primary_contact_phone") @db.VarChar(20)
+  primaryContactEmail String? @map("primary_contact_email") @db.VarChar(255)
+
+  // Relationships
+  students Student[] // One family can have multiple students (siblings)
+  user     User? // For parent login (one login per family)
+
+  @@map("families")
+}
+
+model Student {
+  id                             String         @id @default(cuid())
+  familyId                       String?        @map("family_id")
+  firstName                      String         @map("first_name")
+  lastName                       String         @map("last_name")
+  admissionClass                 String         @map("admission_class")
+  dateOfBirth                    DateTime       @map("date_of_birth") @db.Date
+  mobileNumber                   String         @map("mobile_number") @db.VarChar(20)
+  gender                         String
+  primaryEmail                   String         @map("primary_email") @db.VarChar(255)
+  middleName                     String?        @map("middle_name")
+  motherTongue                   String?        @map("mother_tongue")
+  placeOfBirth                   String?        @map("place_of_birth")
+  secondLanguage                 String?        @map("second_language")
+  thirdLanguage                  String?        @map("third_language")
+  bloodGroup                     BloodGroup?    @map("blood_group")
+  identificationMarks            String?        @map("identification_marks")
+  caste                          String?
+  religion                       String?
+  category                       Category?      @map("category")
+  nationality                    String?
+  aadhaarNumber                  String         @map("aadhaar_number") @db.VarChar(12)
+  requiresSchoolTransport        Boolean        @default(false) @map("requires_school_transport")
+  parentStatus                   ParentStatus   @map("parent_status")
+  residentialAddress             String?        @map("residential_address")
+  residentialPinCode             String?        @map("residential_pin_code") @db.VarChar(10)
+  residentialPhoneNumber         String?        @map("residential_phone_number") @db.VarChar(20)
+  permanentAddress               String?        @map("permanent_address")
+  permanentPinCode               String?        @map("permanent_pin_code") @db.VarChar(10)
+  permanentPhoneNumber           String?        @map("permanent_phone_number") @db.VarChar(20)
+  fatherTitle                    Title?         @map("father_title")
+  fatherName                     String?        @map("father_name")
+  fatherDateOfBirth              DateTime?      @map("father_date_of_birth") @db.Date
+  fatherAadhaarNumber            String?        @map("father_aadhaar_number") @db.VarChar(12)
+  fatherEmail                    String?        @map("father_email") @db.VarChar(255)
+  fatherPhoneNumber              String?        @map("father_phone_number") @db.VarChar(20)
+  fatherQualification            Qualification? @map("father_qualification")
+  fatherOccupation               Occupation?    @map("father_occupation")
+  motherTitle                    Title?         @map("mother_title")
+  motherName                     String?        @map("mother_name")
+  motherDateOfBirth              DateTime?      @map("mother_date_of_birth") @db.Date
+  motherAadhaarNumber            String?        @map("mother_aadhaar_number") @db.VarChar(12)
+  motherEmail                    String?        @map("mother_email") @db.VarChar(255)
+  motherPhoneNumber              String?        @map("mother_phone_number") @db.VarChar(20)
+  motherQualification            Qualification? @map("mother_qualification")
+  motherOccupation               Occupation?    @map("mother_occupation")
+  guardianName                   String?        @map("guardian_name")
+  guardianRelation               String?        @map("guardian_relation")
+  guardianPhoneNumber            String?        @map("guardian_phone_number") @db.VarChar(20)
+  previousSchoolName             String?        @map("previous_school_name")
+  previousSchoolAddress          String?        @map("previous_school_address")
+  previousSchoolStandardPassed   String?        @map("previous_school_standard_passed")
+  previousSchoolTcNumber         String?        @map("previous_school_tc_number")
+  previousSchoolBoard            String?        @map("previous_school_board")
+  previousSchoolRollNumber       String?        @map("previous_school_roll_number")
+  previousSchoolReasonForLeaving String?        @map("previous_school_reason_for_leaving")
+  // Denormalized fee totals - updated when fees/payments change (cached for performance)
+  totalPaidAmount                Decimal        @default(0) @map("total_paid_amount") @db.Decimal(10, 2) // Total amount paid across all fees
+  totalBalanceAmount             Decimal        @default(0) @map("total_balance_amount") @db.Decimal(10, 2) // Total outstanding balance
+  createdAt                      DateTime       @default(now()) @map("created_at")
+  updatedAt                      DateTime       @default(now()) @updatedAt @map("updated_at")
+  status                         StudentStatus  @default(ACTIVE) @map("status")
+  suspendedAt                    DateTime?      @map("suspended_at")
+  suspendedReason                String?        @map("suspended_reason")
+  suspendedBy                    String?        @map("suspended_by")
+  unsuspendedAt                  DateTime?      @map("unsuspended_at")
+  unsuspendedBy                  String?        @map("unsuspended_by")
+  pictures3Key                   String?        @map("pictures3_key")
+
+  transportRouteStop   TransportRouteStop? @relation(fields: [transportRouteStopId], references: [id], onDelete: SetNull)
+  transportRouteStopId String?             @map("transport_route_stop_id")
+
+  family               Family?                      @relation(fields: [familyId], references: [id], onDelete: SetNull)
+  admissionFiles       AdmissionFile[]
+  fees                 Fee[]
+  transportRoute       TransportRoute?              @relation(fields: [transportRouteId], references: [id])
+  transportRouteId     String?
+  tickets              Ticket[]
+  ticketComments       TicketComment[]              @relation("StudentTicketComments")
+  attachments          Attachment[]                 @relation("StudentAttachments")
+  user                 User?
+  enrollments          StudentEnrollment[]
+  promotions           StudentPromotion[]
+  grade                Grade?                       @relation(fields: [gradeId], references: [id])
+  gradeId              String?
+  gradeSection         GradeSection?                @relation(fields: [gradeSectionId], references: [id])
+  gradeSectionId       String?
+  assignmentGrades     AssignmentGrade[]
+  attendance           Attendance[]
+  discounts            StudentDiscount[]
+  paymentTransactions  PaymentTransaction[]
+  admissionLead        AdmissionLead? // Link back to admission lead if converted
+  studentBadges        StudentBadge[]
+  birthdayGreetings    BirthdayGreeting[]
+  transportAssignments StudentTransportAssignment[]
+
+  @@map("students")
+}
+
+model Staff {
+  id                   String              @id @default(cuid())
+  name                 String              @map("name")
+  email                String              @map("email") @db.VarChar(255)
+  phone                String              @map("phone") @db.VarChar(20)
+  designation          StaffDesignation    @map("designation")
+  joinDate             DateTime            @map("join_date") @db.Date
+  status               StaffStatus         @default(ACTIVE) @map("status")
+  pictures3Key         String              @map("pictures3_key")
+  address              String              @map("address")
+  createdAt            DateTime            @default(now()) @map("created_at")
+  updatedAt            DateTime            @default(now()) @updatedAt @map("updated_at")
+  driverRoutes         TransportRoute[]    @relation("DriverRoutes")
+  attendantRoutes      TransportRoute[]    @relation("AttendantRoutes")
+  tickets              Ticket[]
+  resolvedTickets      Ticket[]            @relation("ResolvedTickets")
+  ticketHistory        TicketHistory[]     @relation("TicketHistoryChanges")
+  ticketComments       TicketComment[]     @relation("StaffTicketComments")
+  ticketRequirements   TicketRequirement[] @relation("TicketRequirements")
+  attachments          Attachment[]        @relation("StaffAttachments")
+  classTeacherSections GradeSection[]      @relation("ClassTeacherSections")
+  timetableEntries     TimetableEntry[]    @relation("TimetableTeacher")
+
+  aadharNumber    String  @map("aadhar_number") @db.VarChar(12)
+  resumeS3Key     String? @map("resume_s3_key")
+  aadharCardS3Key String? @map("aadhar_card_s3_key")
+  biometricId     String? @unique @map("biometric_id") @db.VarChar(50) // ID used in biometric device (ESSL fingerprint scanner)
+
+  user          User?
+  attendance    StaffAttendance[]
+  awardedBadges StudentBadge[]
+
+  @@index([biometricId], map: "staff_biometric_id_idx")
+}
+
+enum StaffStatus {
+  ACTIVE
+  ON_LEAVE
+  RESIGNED
+  SUSPENDED
+  OTHER
+
+  @@map("staff_status")
+}
+
+enum StaffDesignation {
+  DRIVER
+  ATTENDANT
+  TEACHER
+  ADMIN
+  IT_MANAGER
+  ACADEMIC_COORDINATOR
+  ADMINISTRATIVE_COORDINATOR
+  FINANCE_COORDINATOR
+  TRANSPORT_COORDINATOR
+  SAFETY_COORDINATOR
+  GENERAL_ISSUE_COORDINATOR
+
+  @@map("staff_designation")
+}
+
+enum StudentStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+  TRANSFERRED
+  GRADUATED
+  OTHER
+
+  @@map("student_status")
+}
+
+model TransportRoute {
+  id                   String                       @id @default(cuid())
+  name                 String                       @map("name")
+  status               TransportRouteStatus         @default(ACTIVE) @map("status")
+  routeNumber          String                       @map("route_number") @db.VarChar(20)
+  vehicleNumber        String                       @map("vehicle_number") @db.VarChar(20)
+  vehicleType          String                       @map("vehicle_type") @db.VarChar(20)
+  vehicleCapacity      Int                          @map("vehicle_capacity")
+  vehicleModel         String                       @map("vehicle_model") @db.VarChar(20)
+  routeDirection       RouteDirection               @default(BOTH) @map("route_direction") // Whether this route is for morning pickup, afternoon dropoff, or both
+  academicYearId       String                       @map("academic_year_id") // Routes are per academic year
+  createdAt            DateTime                     @default(now()) @map("created_at")
+  updatedAt            DateTime                     @default(now()) @updatedAt @map("updated_at")
+  driver               Staff                        @relation("DriverRoutes", fields: [driverId], references: [id], onDelete: Cascade)
+  driverId             String                       @map("driver_id")
+  attendant            Staff                        @relation("AttendantRoutes", fields: [attendantId], references: [id], onDelete: Cascade)
+  attendantId          String                       @map("attendant_id")
+  academicYear         AcademicYear                 @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
+  stops                TransportRouteStop[]
+  students             Student[]
+  transportAssignments StudentTransportAssignment[]
+  availableSeats       Int                          @default(0) @map("available_seats")
+  occupiedSeats        Int                          @default(0) @map("occupied_seats")
+  isStopBased          Boolean                      @default(false) @map("is_stop_based")
+  baseFee              Int                          @default(0) @map("base_fee")
+
+  @@index([driverId], map: "transport_routes_driver_id_idx")
+  @@index([attendantId], map: "transport_routes_attendant_id_idx")
+  @@index([academicYearId], map: "transport_routes_academic_year_id_idx")
+  @@map("transport_routes")
+}
+
+model TransportRouteStop {
+  id                   String                       @id @default(cuid())
+  routeId              String                       @map("route_id")
+  stopName             String                       @map("stop_name")
+  stopNumber           Int                          @map("stop_number")
+  pickupTime           DateTime?                    @map("pickup_time")
+  dropoffTime          DateTime?                    @map("dropoff_time")
+  fee                  Int                          @map("fee")
+  latitude             Decimal?                     @map("latitude") @db.Decimal(10, 8) // GPS latitude coordinate
+  longitude            Decimal?                     @map("longitude") @db.Decimal(11, 8) // GPS longitude coordinate
+  address              String?                      @map("address") // Full address from Google Places
+  placeName            String?                      @map("place_name") // Place name (e.g., "BMR towers")
+  placeId              String?                      @map("place_id") @db.VarChar(255) // Google Places ID for reference
+  isSchoolStop         Boolean                      @default(false) @map("is_school_stop") // Whether this is the school pickup/dropoff point
+  createdAt            DateTime                     @default(now()) @map("created_at")
+  updatedAt            DateTime                     @default(now()) @updatedAt @map("updated_at")
+  route                TransportRoute               @relation(fields: [routeId], references: [id], onDelete: Cascade)
+  students             Student[]
+  transportAssignments StudentTransportAssignment[]
+
+  @@index([routeId], map: "transport_route_stops_route_id_idx")
+  @@index([isSchoolStop], map: "transport_route_stops_is_school_stop_idx")
+  @@map("transport_route_stops")
+}
+
+// Student Transport Assignment - Links students to transport routes per academic year
+model StudentTransportAssignment {
+  id             String   @id @default(cuid())
+  studentId      String   @map("student_id")
+  routeId        String   @map("route_id")
+  stopId         String   @map("stop_id")
+  academicYearId String   @map("academic_year_id")
+  assignedAt     DateTime @default(now()) @map("assigned_at")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at")
+
+  student      Student            @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  route        TransportRoute     @relation(fields: [routeId], references: [id], onDelete: Cascade)
+  stop         TransportRouteStop @relation(fields: [stopId], references: [id], onDelete: Cascade)
+  academicYear AcademicYear       @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, academicYearId], map: "student_transport_assignments_unique_student_year")
+  @@index([studentId], map: "student_transport_assignments_student_id_idx")
+  @@index([routeId], map: "student_transport_assignments_route_id_idx")
+  @@index([stopId], map: "student_transport_assignments_stop_id_idx")
+  @@index([academicYearId], map: "student_transport_assignments_academic_year_id_idx")
+  @@map("student_transport_assignments")
+}
+
+enum TransportRouteStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+  OTHER
+
+  @@map("transport_route_status")
+}
+
+enum RouteDirection {
+  TO_SCHOOL // Morning route: Home → School
+  FROM_SCHOOL // Afternoon route: School → Home
+  BOTH // Same route used for both directions
+
+  @@map("route_direction")
+}
+
+model PaymentTransaction {
+  id              String                   @id @default(cuid())
+  studentId       String                   @map("student_id")
+  academicYearId  String                   @map("academic_year_id")
+  feeId           String?                  @map("fee_id") // Optional - for legacy fee-specific payments
+  amount          Decimal                  @db.Decimal(10, 2)
+  status          PaymentTransactionStatus
+  method          String // Payment method (e.g., "Cash", "Online", "Cheque", "Bank Transfer")
+  methodDetails   String?                  @map("method_details") // Additional details (cheque no, transaction ID, etc.)
+  remarks         String?
+  transactionDate DateTime                 @map("transaction_date") @db.Date
+  balanceBefore   Decimal?                 @map("balance_before") @db.Decimal(10, 2)
+  balanceAfter    Decimal?                 @map("balance_after") @db.Decimal(10, 2)
+  // Cancellation fields
+  cancelledAt     DateTime?                @map("cancelled_at")
+  cancelReason    String?                  @map("cancel_reason")
+  cancelledById   String?                  @map("cancelled_by_id")
+  createdById     String?                  @map("created_by_id")
+  createdAt       DateTime                 @default(now()) @map("created_at")
+  updatedAt       DateTime                 @default(now()) @updatedAt @map("updated_at")
+
+  student      Student      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  academicYear AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
+  fee          Fee?         @relation(fields: [feeId], references: [id], onDelete: Cascade)
+  cancelledBy  User?        @relation("CancelledPayments", fields: [cancelledById], references: [id])
+  createdBy    User?        @relation("CreatedPayments", fields: [createdById], references: [id])
+
+  @@index([studentId], map: "payment_transactions_student_id_idx")
+  @@index([academicYearId], map: "payment_transactions_academic_year_id_idx")
+  @@index([feeId], map: "payment_transactions_fee_id_idx")
+  @@index([status], map: "payment_transactions_status_idx")
+  @@index([transactionDate], map: "payment_transactions_transaction_date_idx")
+  @@map("payment_transactions")
+}
+
+enum PaymentTransactionStatus {
+  Pending
+  Paid
+  Failed
+  Cancelled
+
+  @@map("payment_transaction_status")
+}
+
+model AdmissionFile {
+  id           String        @id @default(cuid())
+  studentId    String        @map("student_id")
+  name         String
+  s3Key        String        @map("s3_key")
+  size         Int
+  mimeType     String?       @map("mime_type")
+  documentType DocumentType? @map("document_type")
+  createdAt    DateTime      @default(now()) @map("created_at")
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([studentId], map: "admission_files_student_id_idx")
+  @@index([documentType], map: "admission_files_document_type_idx")
+  @@map("admission_files")
+}
+
+model FeeStructure {
+  id             String   @id @default(cuid())
+  academicYearId String   @map("academic_year_id")
+  gradeId        String   @map("grade_id")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at")
+
+  academicYear AcademicYear           @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
+  grade        Grade                  @relation(fields: [gradeId], references: [id], onDelete: Cascade)
+  categories   FeeStructureCategory[]
+
+  @@unique([academicYearId, gradeId], map: "fee_structures_unique_grade")
+  @@index([academicYearId], map: "fee_structures_academic_year_id_idx")
+  @@index([gradeId], map: "fee_structures_grade_id_idx")
+  @@index([academicYearId, gradeId], map: "fee_structures_academic_year_grade_idx")
+  @@map("fee_structures")
+}
+
+model FeeStructureCategory {
+  id             String      @id @default(cuid())
+  feeStructureId String      @map("fee_structure_id")
+  category       FeeCategory // Predefined fee category
+  amount         Decimal     @db.Decimal(10, 2) // Amount for this category
+  dueDate        DateTime    @map("due_date") @db.Date
+  createdAt      DateTime    @default(now()) @map("created_at")
+  updatedAt      DateTime    @default(now()) @updatedAt @map("updated_at")
+
+  feeStructure FeeStructure @relation(fields: [feeStructureId], references: [id], onDelete: Cascade)
+
+  @@unique([feeStructureId, category], map: "fee_structure_categories_unique_category")
+  @@index([feeStructureId], map: "fee_structure_categories_fee_structure_id_idx")
+  @@map("fee_structure_categories")
+}
+
+model Fee {
+  id             String @id @default(cuid())
+  studentId      String @map("student_id")
+  academicYearId String @map("academic_year_id")
+
+  category       FeeCategory // Link to enum to categorize easily (reporting is hard with just strings)
+  amount         Decimal     @db.Decimal(10, 2)
+  originalAmount Decimal?    @map("original_amount") @db.Decimal(10, 2) // Amount before discount
+  discountAmount Decimal     @default(0) @map("discount_amount") @db.Decimal(10, 2) // Discount applied
+  paidAmount     Decimal     @default(0) @map("paid_amount") @db.Decimal(10, 2) // To track partial payments efficiently
+  status         FeeStatus   @default(PENDING) // To quickly find unpaid fees
+  dueDate        DateTime    @map("due_date") @db.Date
+  termNumber     Int?        @map("term_number") // null for one-time fees, 1/2/3 for term-wise
+  createdAt      DateTime    @default(now()) @map("created_at")
+  updatedAt      DateTime    @default(now()) @updatedAt @map("updated_at")
+
+  student             Student              @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  academicYear        AcademicYear         @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  paymentTransactions PaymentTransaction[]
+
+  @@index([studentId], map: "fees_student_id_idx")
+  @@index([academicYearId], map: "fees_academic_year_id_idx")
+  @@index([studentId, academicYearId], map: "fees_student_academic_year_idx")
+  @@index([status], map: "fees_status_idx")
+  @@index([category], map: "fees_category_idx")
+  @@index([termNumber], map: "fees_term_number_idx")
+  @@map("fees")
+}
+
+model ActivityLog {
+  id            String   @id @default(cuid())
+  type          LogType
+  action        String // e.g., "Payment Received", "Invoice Created"
+  description   String // e.g., "Invoice #INV-001 Paid", "Received from Aarav Patel via UPI"
+  affectedId    String?  @map("affected_id") // ID of the affected entity (student, fee, etc.)
+  creatorUserId String   @map("creator_user_id") // ID of the user who created the log
+  metadata      String? // JSON string for additional data (amount, method, invoiceId, etc.)
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  @@index([type], map: "activity_logs_type_idx")
+  @@index([affectedId], map: "activity_logs_affected_id_idx")
+  @@index([creatorUserId], map: "activity_logs_creator_user_id_idx")
+  @@index([createdAt], map: "activity_logs_created_at_idx")
+  @@map("activity_logs")
+}
+
+model Ticket {
+  id          String          @id @default(cuid())
+  title       String          @map("title")
+  description String          @map("description")
+  status      TicketStatus    @default(OPEN) @map("status")
+  type        TicketType      @map("type")
+  subOption   TicketSubOption @map("sub_option")
+  priority    TicketPriority  @default(MEDIUM) @map("priority")
+
+  createdBy   Student @relation(fields: [createdById], references: [id], onDelete: Cascade)
+  createdById String  @map("created_by_id")
+
+  assignedTo   Staff?  @relation(fields: [assignedToId], references: [id], onDelete: SetNull)
+  assignedToId String? @map("assigned_to_id")
+
+  resolvedBy      Staff?    @relation("ResolvedTickets", fields: [resolvedById], references: [id], onDelete: SetNull)
+  resolvedById    String?   @map("resolved_by_id")
+  resolvedAt      DateTime? @map("resolved_at")
+  resolutionNotes String?   @map("resolution_notes")
+  archived        Boolean   @default(false) @map("archived")
+  archivedAt      DateTime? @map("archived_at")
+
+  history      TicketHistory[]
+  comments     TicketComment[]
+  requirements TicketRequirement[]
+  attachments  Attachment[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@index([status], map: "tickets_status_idx")
+  @@index([priority], map: "tickets_priority_idx")
+  @@index([type], map: "tickets_type_idx")
+  @@index([assignedToId], map: "tickets_assigned_to_id_idx")
+  @@index([createdById], map: "tickets_created_by_id_idx")
+  @@index([archived], map: "tickets_archived_idx")
+}
+
+model TicketHistory {
+  id          String       @id @default(cuid())
+  ticketId    String       @map("ticket_id")
+  status      TicketStatus @map("status")
+  description String       @map("description")
+
+  changedBy   Staff?  @relation("TicketHistoryChanges", fields: [changedById], references: [id], onDelete: SetNull)
+  changedById String? @map("changed_by_id")
+
+  attachments Attachment[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  ticket Ticket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@index([ticketId], map: "ticket_history_ticket_id_idx")
+}
+
+model TicketComment {
+  id         String  @id @default(cuid())
+  ticketId   String  @map("ticket_id")
+  content    String  @map("content")
+  isInternal Boolean @default(false) @map("is_internal") // Internal notes not visible to students/parents
+
+  // Can be created by either Staff or Student
+  createdByStaff   Staff?  @relation("StaffTicketComments", fields: [createdByStaffId], references: [id], onDelete: SetNull)
+  createdByStaffId String? @map("created_by_staff_id")
+
+  createdByStudent   Student? @relation("StudentTicketComments", fields: [createdByStudentId], references: [id], onDelete: SetNull)
+  createdByStudentId String?  @map("created_by_student_id")
+
+  attachments Attachment[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  ticket Ticket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@index([ticketId], map: "ticket_comments_ticket_id_idx")
+  @@index([createdByStaffId], map: "ticket_comments_created_by_staff_id_idx")
+  @@index([createdByStudentId], map: "ticket_comments_created_by_student_id_idx")
+}
+
+model TicketRequirement {
+  id          String                  @id @default(cuid())
+  ticketId    String                  @map("ticket_id")
+  title       String                  @map("title") // e.g., "Please provide birth certificate"
+  description String?                 @map("description")
+  status      TicketRequirementStatus @default(PENDING) @map("status")
+
+  // Requested by staff
+  requestedBy   Staff?  @relation("TicketRequirements", fields: [requestedById], references: [id], onDelete: SetNull)
+  requestedById String? @map("requested_by_id")
+
+  // Fulfilled by student (when they provide the required item)
+  fulfilledAt      DateTime? @map("fulfilled_at")
+  fulfillmentNotes String?   @map("fulfillment_notes") // Notes from student about what they provided
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  ticket Ticket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@index([ticketId], map: "ticket_requirements_ticket_id_idx")
+  @@index([status], map: "ticket_requirements_status_idx")
+}
+
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+
+  @@map("ticket_status")
+}
+
+enum TicketPriority {
+  LOW
+  MEDIUM
+  HIGH
+
+  @@map("ticket_priority")
+}
+
+enum TicketRequirementStatus {
+  PENDING
+  FULFILLED
+  CANCELLED
+
+  @@map("ticket_requirement_status")
+}
+
+enum TicketType {
+  ACADEMIC_ISSUE
+  ADMINISTRATIVE_ISSUE
+  FINANCE_ISSUE
+  TRANSPORT_ISSUE
+  SAFETY_ISSUE
+  LEAVE_REQUEST
+  GENERAL_ISSUE
+
+  @@map("ticket_type")
+}
+
+enum TicketSubOption {
+  // Academic Issues
+  GRADE_DISPUTE
+  SCHEDULE_CHANGE_REQUEST
+  MEETING_REQUEST
+  EXAM_RESCHEDULE_REQUEST
+  OTHER_ACADEMIC_ISSUE
+
+  // Administrative Issues
+  DOCUMENTS_RELATED_ISSUE
+  ID_CARD_RELATED_ISSUE
+  CERTIFICATE_REQUEST
+  ATTENDANCE_DISPUTE
+  OTHER_ADMINISTRATIVE_ISSUE
+
+  // Finance Issues
+  FEES_RELATED_ISSUE
+  PAYMENT_DISPUTE
+  REFUND_REQUEST
+  RECEIPT_REQUEST
+  OTHER_FINANCE_ISSUE
+
+  // Transport Issues
+  ROUTE_CHANGE_REQUEST
+  OTHER_TRANSPORT_ISSUE
+
+  // Safety Issues
+  BULLYING_INCIDENT
+  EMERGENCY_SITUATION
+  SECURITY_CONCERN
+  OTHER_SAFETY_ISSUE
+
+  // Leave Request
+  LEAVE_REQUEST
+
+  // Other
+  COMPLAINT
+  SUGGESTION
+  FEEDBACK
+  OTHER
+
+  @@map("ticket_sub_option")
+}
+
+model User {
+  id              String     @id @default(uuid())
+  email           String     @unique
+  password        String
+  firstName       String?
+  lastName        String?
+  phoneNumber     String?
+  role            UserRole   @default(STUDENT)
+  status          UserStatus @default(ACTIVE) @map("status")
+  lastLogin       DateTime?  @map("last_login")
+  suspendedAt     DateTime?  @map("suspended_at")
+  suspendedReason String?    @map("suspended_reason")
+  suspendedBy     String?    @map("suspended_by")
+  createdAt       DateTime   @default(now()) @map("created_at")
+  updatedAt       DateTime   @updatedAt @map("updated_at")
+
+  sessions   Session[]
+  pushTokens PushToken[]
+
+  // Relationships - ONLY ONE should be set based on role
+  // Role = STUDENT → studentId is set
+  // Role = PARENT → familyId is set
+  // Role = ADMIN/TEACHER/etc → staffId is set
+  studentId String?  @unique @map("student_id")
+  student   Student? @relation(fields: [studentId], references: [id], onDelete: SetNull)
+
+  staffId String? @unique @map("staff_id")
+  staff   Staff?  @relation(fields: [staffId], references: [id], onDelete: SetNull)
+
+  familyId String? @unique @map("family_id")
+  family   Family? @relation(fields: [familyId], references: [id], onDelete: SetNull)
+
+  cancelledPayments PaymentTransaction[] @relation("CancelledPayments")
+  createdPayments   PaymentTransaction[] @relation("CreatedPayments")
+
+  @@index([email])
+  @@index([role])
+  @@index([status])
+  @@map("users")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model PushToken {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  token     String // Expo push token
+  deviceId  String   @map("device_id") // Unique device identifier
+  platform  String // 'ios' or 'android'
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, deviceId], map: "push_tokens_unique_user_device")
+  @@index([userId], map: "push_tokens_user_id_idx")
+  @@index([token], map: "push_tokens_token_idx")
+  @@map("push_tokens")
+}
+
+enum UserRole {
+  ADMIN
+  TEACHER
+  TRANSPORT_COORDINATOR
+  ACADEMIC_COORDINATOR
+  ADMINISTRATIVE_COORDINATOR
+  FINANCE_COORDINATOR
+  SAFETY_COORDINATOR
+  GENERAL_ISSUE_COORDINATOR
+  STUDENT
+  PARENT
+
+  @@map("user_role")
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+
+  @@map("user_status")
+}
+
+enum DocumentType {
+  BIRTH_CERTIFICATE
+  AADHAR_CHILD
+  AADHAR_FATHER
+  AADHAR_MOTHER
+  ADDRESS_PROOF
+  IMMUNIZATION_REPORT
+  TRANSFER_CERTIFICATE
+  PREVIOUS_REPORT_CARD
+  OTHER
+
+  @@map("document_type")
+}
+
+model Attachment {
+  id       String @id @default(cuid())
+  name     String
+  s3Key    String @map("s3_key")
+  url      String
+  mimeType String @map("mime_type")
+  fileSize Int    @map("file_size")
+
+  // Can be uploaded by either Staff or Student
+  uploadedByStaff   Staff?  @relation("StaffAttachments", fields: [uploadedByStaffId], references: [id], onDelete: SetNull)
+  uploadedByStaffId String? @map("uploaded_by_staff_id")
+
+  uploadedByStudent   Student? @relation("StudentAttachments", fields: [uploadedByStudentId], references: [id], onDelete: SetNull)
+  uploadedByStudentId String?  @map("uploaded_by_student_id")
+
+  // Can be attached to Ticket, TicketComment, or TicketHistory
+  ticketId String? @map("ticket_id")
+  ticket   Ticket? @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  ticketCommentId String?        @map("ticket_comment_id")
+  ticketComment   TicketComment? @relation(fields: [ticketCommentId], references: [id], onDelete: Cascade)
+
+  ticketHistoryId String?        @map("ticket_history_id")
+  ticketHistory   TicketHistory? @relation(fields: [ticketHistoryId], references: [id], onDelete: Cascade)
+
+  eventId String? @map("event_id")
+  event   Events? @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  // Can be attached to Assignment or Resource (for LMS content)
+  assignmentId String?     @map("assignment_id")
+  assignment   Assignment? @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+
+  resourceId String?   @map("resource_id")
+  resource   Resource? @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@index([s3Key], map: "attachments_s3_key_idx")
+  @@index([mimeType], map: "attachments_mime_type_idx")
+  @@index([uploadedByStaffId], map: "attachments_uploaded_by_staff_id_idx")
+  @@index([uploadedByStudentId], map: "attachments_uploaded_by_student_id_idx")
+  @@index([ticketId], map: "attachments_ticket_id_idx")
+  @@index([ticketCommentId], map: "attachments_ticket_comment_id_idx")
+  @@index([ticketHistoryId], map: "attachments_ticket_history_id_idx")
+  @@index([createdAt], map: "attachments_created_at_idx")
+  @@index([eventId], map: "attachments_event_id_idx")
+  @@index([assignmentId], map: "attachments_assignment_id_idx")
+  @@index([resourceId], map: "attachments_resource_id_idx")
+  @@map("attachments")
+}
+
+model Grade {
+  id        String   @id @default(cuid())
+  name      String // e.g., "9th Grade", "10th Grade"
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  students           Student[]
+  feeStructures      FeeStructure[]
+  gradeSections      GradeSection[]
+  studentEnrollments StudentEnrollment[]
+  fromPromotions     StudentPromotion[]  @relation("FromGrade")
+  toPromotions       StudentPromotion[]  @relation("ToGrade")
+
+  @@map("grades")
+}
+
+model GradeSection {
+  id             String   @id @default(cuid())
+  gradeId        String   @map("grade_id")
+  academicYearId String   @map("academic_year_id")
+  section        String // e.g., "A", "B", "C"
+  classTeacherId String?  @map("class_teacher_id")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at")
+
+  academicYear       AcademicYear        @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
+  grade              Grade               @relation(fields: [gradeId], references: [id], onDelete: Cascade)
+  classTeacher       Staff?              @relation("ClassTeacherSections", fields: [classTeacherId], references: [id], onDelete: SetNull)
+  students           Student[]
+  gradeSubjects      GradeSubject[]
+  timetableEntries   TimetableEntry[]
+  studentEnrollments StudentEnrollment[]
+  fromPromotions     StudentPromotion[]  @relation("FromGradeSection")
+  toPromotions       StudentPromotion[]  @relation("ToGradeSection")
+
+  @@unique([gradeId, academicYearId, section], map: "grade_sections_unique_grade_year_section")
+  @@index([gradeId], map: "grade_sections_grade_id_idx")
+  @@index([academicYearId], map: "grade_sections_academic_year_id_idx")
+  @@index([classTeacherId], map: "grade_sections_class_teacher_id_idx")
+  @@map("grade_sections")
+}
+
+model Subject {
+  id        String   @id @default(cuid())
+  name      String // e.g., "Mathematics", "English Literature"
+  code      String? // Optional subject code
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  gradeSubjects    GradeSubject[]
+  timetableEntries TimetableEntry[]
+
+  @@map("subjects")
+}
+
+model GradeSubject {
+  id             String   @id @default(cuid())
+  gradeSectionId String   @map("grade_section_id")
+  subjectId      String   @map("subject_id")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  gradeSection  GradeSection   @relation(fields: [gradeSectionId], references: [id], onDelete: Cascade)
+  subject       Subject        @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  lessons       Lesson[]
+  resources     Resource[]
+  assignments   Assignment[]
+  attendance    Attendance[]
+  announcements Announcement[]
+
+  @@unique([gradeSectionId, subjectId], map: "grade_subjects_unique_section_subject")
+  @@index([gradeSectionId], map: "grade_subjects_grade_section_id_idx")
+  @@index([subjectId], map: "grade_subjects_subject_id_idx")
+  @@map("grade_subjects")
+}
+
+model Events {
+  id          String       @id @default(cuid())
+  title       String       @map("title")
+  description String?      @map("description")
+  startDate   DateTime     @map("start_date")
+  endDate     DateTime?    @map("end_date")
+  s3Key       String?      @map("s3_key")
+  location    String?      @map("location")
+  createdAt   DateTime     @default(now()) @map("created_at")
+  updatedAt   DateTime     @default(now()) @updatedAt @map("updated_at")
+  attachments Attachment[]
+
+  @@index([startDate], map: "events_start_date_idx")
+  @@map("events")
+}
+
+model TimetableEntry {
+  id             String   @id @default(cuid())
+  gradeSectionId String   @map("grade_section_id")
+  subjectId      String   @map("subject_id")
+  dayOfWeek      Int      @map("day_of_week") // 1 = Monday, 7 = Sunday
+  period         Int // Period number (e.g., 1, 2, 3, etc.)
+  startTime      String   @map("start_time") // e.g., "09:00"
+  endTime        String   @map("end_time") // e.g., "10:00"
+  room           String? // Optional room number/name
+  teacherId      String?  @map("teacher_id")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at")
+
+  gradeSection GradeSection @relation(fields: [gradeSectionId], references: [id], onDelete: Cascade)
+  subject      Subject      @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  teacher      Staff?       @relation("TimetableTeacher", fields: [teacherId], references: [id], onDelete: SetNull)
+
+  @@unique([gradeSectionId, dayOfWeek, period], map: "timetable_entries_unique_section_day_period")
+  @@index([gradeSectionId], map: "timetable_entries_grade_section_id_idx")
+  @@index([subjectId], map: "timetable_entries_subject_id_idx")
+  @@index([dayOfWeek], map: "timetable_entries_day_of_week_idx")
+  @@index([period], map: "timetable_entries_period_idx")
+  @@index([teacherId], map: "timetable_entries_teacher_id_idx")
+  @@map("timetable_entries")
+}
+
+// Academic Year Management
+model AcademicYear {
+  id        String   @id @default(cuid())
+  year      String   @unique // e.g., "2024-2025"
+  startDate DateTime @map("start_date") @db.Date
+  endDate   DateTime @map("end_date") @db.Date
+  isActive  Boolean  @default(false) @map("is_active") // Only one should be active
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  gradeSections        GradeSection[]
+  studentEnrollments   StudentEnrollment[]
+  fromPromotions       StudentPromotion[]           @relation("FromAcademicYear")
+  toPromotions         StudentPromotion[]           @relation("ToAcademicYear")
+  feeStructures        FeeStructure[]
+  fees                 Fee[]
+  lessons              Lesson[]                     @relation("LessonAcademicYear")
+  resources            Resource[]                   @relation("ResourceAcademicYear")
+  assignments          Assignment[]                 @relation("AssignmentAcademicYear")
+  attendance           Attendance[]                 @relation("AttendanceAcademicYear")
+  announcements        Announcement[]               @relation("AnnouncementAcademicYear")
+  studentDiscounts     StudentDiscount[]
+  paymentTransactions  PaymentTransaction[]
+  studentBadges        StudentBadge[]
+  birthdayGreetings    BirthdayGreeting[]
+  transportRoutes      TransportRoute[]
+  transportAssignments StudentTransportAssignment[]
+
+  @@index([year], map: "academic_years_year_idx")
+  @@index([isActive], map: "academic_years_is_active_idx")
+  @@map("academic_years")
+}
+
+// Student Enrollment per Academic Year
+model StudentEnrollment {
+  id             String   @id @default(cuid())
+  studentId      String   @map("student_id")
+  academicYearId String   @map("academic_year_id")
+  gradeId        String   @map("grade_id")
+  gradeSectionId String?  @map("grade_section_id")
+  section        String? // Denormalized - matches GradeSection.section
+  rollNumber     String?  @map("roll_number")
+  enrolledAt     DateTime @default(now()) @map("enrolled_at")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at")
+
+  student      Student       @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  academicYear AcademicYear  @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  grade        Grade         @relation(fields: [gradeId], references: [id], onDelete: Restrict)
+  gradeSection GradeSection? @relation(fields: [gradeSectionId], references: [id], onDelete: SetNull)
+
+  @@unique([studentId, academicYearId], map: "student_enrollments_unique_student_year")
+  @@index([studentId], map: "student_enrollments_student_id_idx")
+  @@index([academicYearId], map: "student_enrollments_academic_year_id_idx")
+  @@index([gradeId], map: "student_enrollments_grade_id_idx")
+  @@index([gradeSectionId], map: "student_enrollments_grade_section_id_idx")
+  @@index([academicYearId, gradeId], map: "student_enrollments_year_grade_idx")
+  @@map("student_enrollments")
+}
+
+// Student Promotion History
+model StudentPromotion {
+  id                 String   @id @default(cuid())
+  studentId          String   @map("student_id")
+  fromAcademicYearId String   @map("from_academic_year_id")
+  toAcademicYearId   String   @map("to_academic_year_id")
+  fromGradeId        String   @map("from_grade_id")
+  toGradeId          String   @map("to_grade_id")
+  fromGradeSectionId String?  @map("from_grade_section_id")
+  toGradeSectionId   String?  @map("to_grade_section_id")
+  fromSection        String?  @map("from_section")
+  toSection          String?  @map("to_section")
+  promotedBy         String   @map("promoted_by") // User ID
+  promotedAt         DateTime @default(now()) @map("promoted_at")
+  notes              String? // Optional notes about the promotion
+  createdAt          DateTime @default(now()) @map("created_at")
+
+  student          Student       @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  fromAcademicYear AcademicYear  @relation("FromAcademicYear", fields: [fromAcademicYearId], references: [id], onDelete: Restrict)
+  toAcademicYear   AcademicYear  @relation("ToAcademicYear", fields: [toAcademicYearId], references: [id], onDelete: Restrict)
+  fromGrade        Grade         @relation("FromGrade", fields: [fromGradeId], references: [id], onDelete: Restrict)
+  toGrade          Grade         @relation("ToGrade", fields: [toGradeId], references: [id], onDelete: Restrict)
+  fromGradeSection GradeSection? @relation("FromGradeSection", fields: [fromGradeSectionId], references: [id], onDelete: SetNull)
+  toGradeSection   GradeSection? @relation("ToGradeSection", fields: [toGradeSectionId], references: [id], onDelete: SetNull)
+
+  @@index([studentId], map: "student_promotions_student_id_idx")
+  @@index([fromAcademicYearId], map: "student_promotions_from_academic_year_id_idx")
+  @@index([toAcademicYearId], map: "student_promotions_to_academic_year_id_idx")
+  @@index([promotedAt], map: "student_promotions_promoted_at_idx")
+  @@map("student_promotions")
+}
+
+// LMS Models
+enum AssignmentType {
+  HOMEWORK
+  TEST
+  EXAM
+
+  @@map("assignment_type")
+}
+
+// Lesson - linked to GradeSubject and AcademicYear
+model Lesson {
+  id             String   @id @default(cuid())
+  gradeSubjectId String   @map("grade_subject_id")
+  academicYearId String   @map("academic_year_id")
+  title          String
+  description    String?  @db.Text
+  content        String?  @db.Text // Lesson content/notes
+  lessonDate     DateTime @map("lesson_date") @db.Date
+  order          Int      @default(0) // Order within the subject
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at")
+
+  gradeSubject GradeSubject @relation(fields: [gradeSubjectId], references: [id], onDelete: Cascade)
+  academicYear AcademicYear @relation("LessonAcademicYear", fields: [academicYearId], references: [id], onDelete: Cascade)
+  resources    Resource[]
+  assignments  Assignment[]
+
+  @@index([gradeSubjectId], map: "lessons_grade_subject_id_idx")
+  @@index([academicYearId], map: "lessons_academic_year_id_idx")
+  @@index([lessonDate], map: "lessons_lesson_date_idx")
+  @@map("lessons")
+}
+
+// Resource - must be linked to a Lesson
+model Resource {
+  id             String   @id @default(cuid())
+  gradeSubjectId String   @map("grade_subject_id") // Denormalized for querying
+  academicYearId String   @map("academic_year_id") // Denormalized for querying
+  lessonId       String   @map("lesson_id") // Required - must belong to a lesson
+  title          String
+  description    String?  @db.Text
+  resourceType   String   @map("resource_type") // e.g., "PDF", "Video", "Link", "Document"
+  url            String? // URL or S3 key for the resource
+  s3Key          String?  @map("s3_key") // S3 key if file is stored
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at")
+
+  gradeSubject GradeSubject @relation(fields: [gradeSubjectId], references: [id], onDelete: Cascade)
+  academicYear AcademicYear @relation("ResourceAcademicYear", fields: [academicYearId], references: [id], onDelete: Cascade)
+  lesson       Lesson       @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  attachments  Attachment[]
+
+  @@index([gradeSubjectId], map: "resources_grade_subject_id_idx")
+  @@index([academicYearId], map: "resources_academic_year_id_idx")
+  @@index([lessonId], map: "resources_lesson_id_idx")
+  @@map("resources")
+}
+
+// Assignment - Homework, Test, Exam - must be linked to a Lesson
+model Assignment {
+  id             String         @id @default(cuid())
+  gradeSubjectId String         @map("grade_subject_id") // Denormalized for querying
+  academicYearId String         @map("academic_year_id") // Denormalized for querying
+  lessonId       String         @map("lesson_id") // Required - must belong to a lesson
+  title          String
+  description    String?        @db.Text
+  assignmentType AssignmentType @map("assignment_type")
+  maxMarks       Decimal?       @map("max_marks") @db.Decimal(10, 2) // Maximum marks for the assignment
+  dueDate        DateTime?      @map("due_date") @db.Date
+  assignedDate   DateTime       @default(now()) @map("assigned_date") @db.Date
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @default(now()) @updatedAt @map("updated_at")
+
+  gradeSubject GradeSubject      @relation(fields: [gradeSubjectId], references: [id], onDelete: Cascade)
+  academicYear AcademicYear      @relation("AssignmentAcademicYear", fields: [academicYearId], references: [id], onDelete: Cascade)
+  lesson       Lesson            @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  grades       AssignmentGrade[]
+  attachments  Attachment[]
+
+  @@index([gradeSubjectId], map: "assignments_grade_subject_id_idx")
+  @@index([academicYearId], map: "assignments_academic_year_id_idx")
+  @@index([lessonId], map: "assignments_lesson_id_idx")
+  @@index([assignmentType], map: "assignments_assignment_type_idx")
+  @@index([dueDate], map: "assignments_due_date_idx")
+  @@map("assignments")
+}
+
+// Assignment Grade - for grading assignments
+model AssignmentGrade {
+  id            String    @id @default(cuid())
+  assignmentId  String    @map("assignment_id")
+  studentId     String    @map("student_id")
+  marksObtained Decimal?  @map("marks_obtained") @db.Decimal(10, 2) // Marks obtained by student
+  grade         String? // Letter grade (e.g., "A", "B", "C")
+  remarks       String?   @db.Text // Teacher remarks
+  gradedBy      String?   @map("graded_by") // Staff ID who graded
+  gradedAt      DateTime? @map("graded_at")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at")
+
+  assignment Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  student    Student    @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([assignmentId, studentId], map: "assignment_grades_unique_assignment_student")
+  @@index([assignmentId], map: "assignment_grades_assignment_id_idx")
+  @@index([studentId], map: "assignment_grades_student_id_idx")
+  @@map("assignment_grades")
+}
+
+// Attendance - for student attendance per subject
+model Attendance {
+  id             String   @id @default(cuid())
+  gradeSubjectId String   @map("grade_subject_id")
+  academicYearId String   @map("academic_year_id")
+  studentId      String   @map("student_id")
+  attendanceDate DateTime @map("attendance_date") @db.Date
+  status         String // "Present", "Absent", "Late", "Excused"
+  remarks        String?  @db.Text
+  markedBy       String?  @map("marked_by") // Staff ID who marked attendance
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at")
+
+  gradeSubject GradeSubject @relation(fields: [gradeSubjectId], references: [id], onDelete: Cascade)
+  academicYear AcademicYear @relation("AttendanceAcademicYear", fields: [academicYearId], references: [id], onDelete: Cascade)
+  student      Student      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([gradeSubjectId, studentId, attendanceDate], map: "attendance_unique_subject_student_date")
+  @@index([gradeSubjectId], map: "attendance_grade_subject_id_idx")
+  @@index([academicYearId], map: "attendance_academic_year_id_idx")
+  @@index([studentId], map: "attendance_student_id_idx")
+  @@index([attendanceDate], map: "attendance_attendance_date_idx")
+  @@map("attendance")
+}
+
+// Announcement - for course announcements
+model Announcement {
+  id             String   @id @default(cuid())
+  gradeSubjectId String   @map("grade_subject_id")
+  academicYearId String   @map("academic_year_id")
+  title          String
+  content        String   @db.Text
+  isPinned       Boolean  @default(false) @map("is_pinned") // Pin important announcements
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at")
+  createdBy      String?  @map("created_by") // Staff ID who created the announcement
+
+  gradeSubject GradeSubject @relation(fields: [gradeSubjectId], references: [id], onDelete: Cascade)
+  academicYear AcademicYear @relation("AnnouncementAcademicYear", fields: [academicYearId], references: [id], onDelete: Cascade)
+
+  @@index([gradeSubjectId], map: "announcements_grade_subject_id_idx")
+  @@index([academicYearId], map: "announcements_academic_year_id_idx")
+  @@index([isPinned], map: "announcements_is_pinned_idx")
+  @@index([createdAt], map: "announcements_created_at_idx")
+  @@map("announcements")
+}
+
+enum AuditLogStatus {
+  SUCCESS
+  FAILED
+  PENDING
+
+  @@map("audit_log_status")
+}
+
+model AuditLog {
+  id        String         @id @default(cuid())
+  userId    String?        @map("user_id")
+  userEmail String?        @map("user_email")
+  action    String // e.g., "LOGIN", "LOGOUT", "CREATE", "UPDATE", "DELETE", "DOWNLOAD", "UPLOAD", "VIEW"
+  resource  String // e.g., "Student", "Staff", "Fee", "Event", "Ticket"
+  ipAddress String?        @map("ip_address")
+  userAgent String?        @map("user_agent")
+  status    AuditLogStatus @default(SUCCESS)
+  details   String? // Additional details about the action
+  metadata  String? // JSON string for additional data
+  createdAt DateTime       @default(now()) @map("created_at")
+
+  @@index([userId], map: "audit_logs_user_id_idx")
+  @@index([userEmail], map: "audit_logs_user_email_idx")
+  @@index([action], map: "audit_logs_action_idx")
+  @@index([resource], map: "audit_logs_resource_idx")
+  @@index([status], map: "audit_logs_status_idx")
+  @@index([createdAt], map: "audit_logs_created_at_idx")
+  @@map("audit_logs")
+}
+
+// Biometric Device Configuration
+model BiometricDevice {
+  id                  String     @id @default(cuid())
+  deviceSerialNo      String     @unique @map("device_serial_no") // ESSL device serial number
+  deviceName          String?    @map("device_name") // Friendly name (e.g., "Main Gate Scanner")
+  deviceModel         String?    @map("device_model") // Device model (e.g., "eSSL K90")
+  location            String? // Physical location
+  deviceType          DeviceType @default(AUTO) @map("device_type") // Check-in, Check-out, or Auto-detect
+  lateThresholdHour   Int        @default(9) @map("late_threshold_hour") // Hour for late threshold (0-23)
+  lateThresholdMinute Int        @default(0) @map("late_threshold_minute") // Minute for late threshold (0-59)
+  isActive            Boolean    @default(true) @map("is_active")
+  createdAt           DateTime   @default(now()) @map("created_at")
+  updatedAt           DateTime   @default(now()) @updatedAt @map("updated_at")
+
+  @@index([deviceSerialNo], map: "biometric_devices_serial_no_idx")
+  @@index([isActive], map: "biometric_devices_is_active_idx")
+  @@map("biometric_devices")
+}
+
+enum DeviceType {
+  AUTO // Auto-detect check-in/check-out from status field
+  CHECK_IN // This device is only for check-in
+  CHECK_OUT // This device is only for check-out
+
+  @@map("device_type")
+}
+
+// Staff Attendance - Biometric check-in/out records
+model StaffAttendance {
+  id             String    @id @default(cuid())
+  staffId        String    @map("staff_id")
+  attendanceDate DateTime  @map("attendance_date") @db.Date
+  checkInTime    DateTime? @map("check_in_time") // First check-in of the day
+  checkOutTime   DateTime? @map("check_out_time") // Last check-out of the day
+  status         String    @default("Present") // Present, Absent, Late, Half-Day
+  isLate         Boolean   @default(false) @map("is_late")
+  lateMinutes    Int?      @map("late_minutes") // Minutes late if late
+  workHours      Decimal?  @map("work_hours") @db.Decimal(5, 2) // Calculated work hours
+  deviceSerialNo String?   @map("device_serial_no") // ESSL device serial number
+  verifyType     String?   @map("verify_type") // Fingerprint, Card, Face, etc.
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at")
+
+  staff Staff @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@unique([staffId, attendanceDate], map: "staff_attendance_unique_staff_date")
+  @@index([staffId], map: "staff_attendance_staff_id_idx")
+  @@index([attendanceDate], map: "staff_attendance_date_idx")
+  @@index([status], map: "staff_attendance_status_idx")
+  @@map("staff_attendance")
+}
+
+// Fee Management - Student Discounts
+model StudentDiscount {
+  id             String   @id @default(cuid())
+  studentId      String   @map("student_id")
+  academicYearId String   @map("academic_year_id")
+  name           String // "Merit Scholarship", "Sibling Discount", etc.
+  amount         Decimal  @db.Decimal(10, 2) // Fixed discount amount
+  reason         String? // Optional reason/notes
+  appliedBy      String?  @map("applied_by") // User ID who applied the discount
+  isActive       Boolean  @default(true) @map("is_active")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at")
+
+  student      Student      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  academicYear AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
+
+  @@index([studentId], map: "student_discounts_student_id_idx")
+  @@index([academicYearId], map: "student_discounts_academic_year_id_idx")
+  @@index([isActive], map: "student_discounts_is_active_idx")
+  @@map("student_discounts")
+}
+
+// ==========================================
+// ADMISSION MANAGEMENT
+// ==========================================
+
+// Admission Lead - Prospective students/parents who enquire about admission
+// Note: Admissions are typically for the NEXT academic year, not the current one
+model AdmissionLead {
+  id              String    @id @default(cuid())
+  // Student Information
+  studentName     String    @map("student_name")
+  dateOfBirth     DateTime? @map("date_of_birth") @db.Date
+  gender          String?
+  previousSchool  String?   @map("previous_school")
+  classAppliedFor String    @map("class_applied_for") // Class the student is applying for
+  // Parent/Guardian Information
+  fatherName      String?   @map("father_name")
+  motherName      String?   @map("mother_name")
+  mobileNumber    String    @map("mobile_number") @db.VarChar(20)
+  alternateMobile String?   @map("alternate_mobile") @db.VarChar(20)
+  email           String?   @db.VarChar(255)
+  address         String?
+  // Enquiry Details
+  enquiryDate     DateTime  @map("enquiry_date") @db.Date
+  admissionYear   String    @map("admission_year") // e.g., "2024-2025" - the year they're applying for
+  source          String? // Website, Referral, Walk-in, Advertisement, Social Media
+  currentStepId   String?   @map("current_step_id") // Current step in admission workflow
+  // Assignment
+  coordinatorId   String?   @map("coordinator_id")
+  // Conversion tracking
+  convertedAt     DateTime? @map("converted_at") // When lead was converted to student
+  studentId       String?   @unique @map("student_id") // Link to created student
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at")
+
+  coordinator AdmissionCoordinator? @relation(fields: [coordinatorId], references: [id], onDelete: SetNull)
+  currentStep AdmissionProcessStep? @relation(fields: [currentStepId], references: [id], onDelete: SetNull)
+  student     Student?              @relation(fields: [studentId], references: [id], onDelete: SetNull)
+  followUps   AdmissionFollowUp[]
+  testMarks   AdmissionTestMark[]
+
+  @@index([coordinatorId], map: "admission_leads_coordinator_id_idx")
+  @@index([classAppliedFor], map: "admission_leads_class_applied_for_idx")
+  @@index([enquiryDate], map: "admission_leads_enquiry_date_idx")
+  @@index([admissionYear], map: "admission_leads_admission_year_idx")
+  @@index([currentStepId], map: "admission_leads_current_step_id_idx")
+  @@map("admission_leads")
+}
+
+// Follow-up records for admission leads
+model AdmissionFollowUp {
+  id            String   @id @default(cuid())
+  leadId        String   @map("lead_id")
+  followUpDate  DateTime @map("follow_up_date") @db.Date
+  notes         String   @db.Text
+  coordinatorId String?  @map("coordinator_id") // Who made the follow-up
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @default(now()) @updatedAt @map("updated_at")
+
+  lead        AdmissionLead         @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  coordinator AdmissionCoordinator? @relation(fields: [coordinatorId], references: [id], onDelete: SetNull)
+
+  @@index([leadId], map: "admission_follow_ups_lead_id_idx")
+  @@index([followUpDate], map: "admission_follow_ups_follow_up_date_idx")
+  @@map("admission_follow_ups")
+}
+
+// Test marks for admission tests
+model AdmissionTestMark {
+  id            String   @id @default(cuid())
+  leadId        String   @map("lead_id")
+  testDate      DateTime @map("test_date") @db.Date
+  subjectName   String   @map("subject_name") // e.g., "English", "Mathematics"
+  maxMarks      Decimal  @map("max_marks") @db.Decimal(5, 2)
+  obtainedMarks Decimal? @map("obtained_marks") @db.Decimal(5, 2)
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @default(now()) @updatedAt @map("updated_at")
+
+  lead AdmissionLead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  @@unique([leadId, subjectName], map: "admission_test_marks_unique_lead_subject")
+  @@index([leadId], map: "admission_test_marks_lead_id_idx")
+  @@map("admission_test_marks")
+}
+
+// Admission process workflow steps - This IS the lead's status/stage
+model AdmissionProcessStep {
+  id          String   @id @default(cuid())
+  name        String // e.g., "Enquiry", "Call Made", "Walk-in", "Test Done", "Confirmed"
+  description String?
+  color       String   @default("#6b7280") // Hex color for UI display
+  order       Int      @default(0) // Order in the workflow
+  isTerminal  Boolean  @default(false) @map("is_terminal") // true for final stages
+  isPositive  Boolean  @default(true) @map("is_positive") // true for success, false for lost
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at")
+
+  leads AdmissionLead[]
+
+  @@index([order], map: "admission_process_steps_order_idx")
+  @@index([isActive], map: "admission_process_steps_is_active_idx")
+  @@index([isTerminal], map: "admission_process_steps_is_terminal_idx")
+  @@map("admission_process_steps")
+}
+
+// Admission coordinators (separate from Staff for flexibility)
+model AdmissionCoordinator {
+  id        String   @id @default(cuid())
+  name      String
+  email     String?  @db.VarChar(255)
+  phone     String?  @db.VarChar(20)
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  leads     AdmissionLead[]
+  followUps AdmissionFollowUp[]
+
+  @@index([isActive], map: "admission_coordinators_is_active_idx")
+  @@map("admission_coordinators")
+}
+
+// Lead sources configuration
+model LeadSource {
+  id        String   @id @default(cuid())
+  name      String   @unique // Website, Referral, Walk-in, Advertisement, Social Media
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@index([isActive], map: "lead_sources_is_active_idx")
+  @@map("lead_sources")
+}
+
+// Admission classes configuration (which classes accept new admissions)
+model AdmissionClass {
+  id        String   @id @default(cuid())
+  name      String   @unique // e.g., "Nursery", "LKG", "UKG", "1", "2", etc.
+  order     Int      @default(0) // Display order
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@index([order], map: "admission_classes_order_idx")
+  @@index([isActive], map: "admission_classes_is_active_idx")
+  @@map("admission_classes")
+}
+
+// Admission settings - stores global settings like current admission year
+model AdmissionSettings {
+  id                   String   @id @default(cuid())
+  currentAdmissionYear String   @map("current_admission_year") // e.g., "2026-2027"
+  createdAt            DateTime @default(now()) @map("created_at")
+  updatedAt            DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@map("admission_settings")
+}
+
+// ==========================================
+// APPRECIATION & BADGE SYSTEM
+// ==========================================
+
+// Badge - Pre-defined badge templates created by admin
+model Badge {
+  id          String   @id @default(cuid())
+  name        String // e.g., "Math Star", "Science Whiz"
+  description String?
+  imageUrl    String?  @map("image_url") // S3 key for badge image
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at")
+
+  studentBadges StudentBadge[]
+
+  @@index([isActive], map: "badges_is_active_idx")
+  @@map("badges")
+}
+
+// StudentBadge - Badges awarded to students by teachers
+model StudentBadge {
+  id             String   @id @default(cuid())
+  studentId      String   @map("student_id")
+  badgeId        String   @map("badge_id")
+  awardedById    String   @map("awarded_by_id") // Staff ID (teacher who awarded)
+  note           String // Required: explanation like "Great job on algebra test!"
+  academicYearId String   @map("academic_year_id")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  student      Student      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  badge        Badge        @relation(fields: [badgeId], references: [id], onDelete: Cascade)
+  awardedBy    Staff        @relation(fields: [awardedById], references: [id], onDelete: Cascade)
+  academicYear AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
+
+  @@index([studentId], map: "student_badges_student_id_idx")
+  @@index([badgeId], map: "student_badges_badge_id_idx")
+  @@index([awardedById], map: "student_badges_awarded_by_id_idx")
+  @@index([academicYearId], map: "student_badges_academic_year_id_idx")
+  @@map("student_badges")
+}
+
+// BirthdayGreeting - Records of birthday greetings sent to students
+model BirthdayGreeting {
+  id             String   @id @default(cuid())
+  studentId      String   @map("student_id")
+  academicYearId String   @map("academic_year_id")
+  message        String   @default("Happy Birthday!")
+  sentAt         DateTime @default(now()) @map("sent_at")
+
+  student      Student      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  academicYear AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, academicYearId], map: "birthday_greetings_unique_student_year")
+  @@index([studentId], map: "birthday_greetings_student_id_idx")
+  @@map("birthday_greetings")
+}
